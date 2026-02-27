@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Registre Véto — PADA</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3348;
+    --accent: #4ade80;
+    --accent2: #22d3ee;
+    --accent3: #f59e0b;
+    --danger: #f87171;
+    --text: #e8eaf0;
+    --text2: #8892a4;
+    --text3: #4a5568;
+    --radius: 12px;
+    --transition: 0.2s ease;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding-bottom: 40px;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: 'DM Serif Display', serif;
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    color: var(--accent);
+  }
+  .logo span { color: var(--text2); font-size: 13px; font-family: 'DM Mono', monospace; display: block; margin-top: -2px; }
+
+  /* VET SELECTOR */
+  .vet-pills { display: flex; gap: 8px; }
+  .vet-pill {
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text2);
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+  .vet-pill.active { background: var(--accent); color: #000; border-color: var(--accent); font-weight: 600; }
+
+  /* MAIN */
+  main { max-width: 600px; margin: 0 auto; padding: 20px 16px; }
+
+  /* MIC BUTTON */
+  .mic-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  .mic-btn {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: none;
+    background: var(--surface2);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    position: relative;
+    overflow: visible;
+  }
+  .mic-btn svg { width: 40px; height: 40px; fill: var(--accent); transition: var(--transition); }
+  .mic-btn.listening {
+    background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(74,222,128,0.4);
+    animation: pulse 1.5s infinite;
+  }
+  .mic-btn.listening svg { fill: #000; }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(74,222,128,0.4); }
+    70% { box-shadow: 0 0 0 24px rgba(74,222,128,0); }
+    100% { box-shadow: 0 0 0 0 rgba(74,222,128,0); }
+  }
+  .mic-label { font-size: 14px; color: var(--text2); text-align: center; }
+  .transcript-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    color: var(--accent2);
+    min-height: 52px;
+    width: 100%;
+    line-height: 1.5;
+  }
+
+  /* SECTION */
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 10px;
+    margin-top: 22px;
+  }
+
+  /* ANIMAL CARD */
+  .animal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .animal-card.found { border-color: var(--accent); }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 1px; }
+  .field-val { font-size: 14px; color: var(--text); font-weight: 500; }
+  .field-val.em { color: var(--accent); font-family: 'DM Mono', monospace; }
+  .field input, .field select, .field textarea {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 10px;
+    width: 100%;
+    outline: none;
+    transition: var(--transition);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent2);
+  }
+  .field textarea { min-height: 80px; resize: vertical; line-height: 1.5; }
+  .field.full { grid-column: 1 / -1; }
+
+  /* SEARCH */
+  .search-wrap { position: relative; margin-bottom: 12px; }
+  .search-input {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 15px;
+    padding: 12px 16px;
+    width: 100%;
+    outline: none;
+    transition: var(--transition);
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .suggestions {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0; right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    z-index: 50;
+    max-height: 220px;
+    overflow-y: auto;
+    display: none;
+  }
+  .suggestions.show { display: block; }
+  .suggestion-item {
+    padding: 10px 14px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--border);
+    transition: var(--transition);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .suggestion-item:last-child { border-bottom: none; }
+  .suggestion-item:hover { background: var(--border); }
+  .sug-name { font-weight: 500; font-size: 14px; }
+  .sug-info { font-size: 11px; color: var(--text2); font-family: 'DM Mono', monospace; }
+  .sug-badge { font-size: 10px; background: var(--surface); border-radius: 4px; padding: 2px 6px; color: var(--accent2); }
+
+  /* MEDS */
+  .meds-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+  .med-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .med-tag .del { cursor: pointer; color: var(--danger); font-size: 14px; line-height: 1; }
+  .med-cat { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--accent3); margin-left: 2px; }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; margin-top: 20px; }
+  .btn {
+    flex: 1;
+    padding: 14px;
+    border-radius: var(--radius);
+    border: none;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+    font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary { background: var(--accent); color: #000; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--danger); color: #000; }
+
+  /* STATUS */
+  .status-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    padding: 10px 20px;
+    font-size: 13px;
+    color: var(--text2);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    z-index: 200;
+    white-space: nowrap;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .status-bar.show { display: flex; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+  /* PREVIEW */
+  .preview-card {
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-top: 20px;
+    display: none;
+  }
+  .preview-card.show { display: block; }
+  .preview-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .preview-row:last-child { border-bottom: none; }
+  .preview-key { color: var(--text2); }
+  .preview-val { color: var(--text); font-weight: 500; text-align: right; max-width: 60%; }
+
+  /* DROPBOX CONFIG */
+  .config-screen {
+    position: fixed;
+    inset: 0;
+    background: var(--bg);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 30px 20px;
+  }
+  .config-screen.hidden { display: none; }
+  .config-logo { font-family: 'DM Serif Display', serif; font-size: 28px; color: var(--accent); margin-bottom: 6px; }
+  .config-sub { font-size: 13px; color: var(--text2); margin-bottom: 32px; }
+  .config-box { width: 100%; max-width: 440px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px; }
+  .config-title { font-size: 16px; font-weight: 600; margin-bottom: 6px; }
+  .config-desc { font-size: 13px; color: var(--text2); margin-bottom: 18px; line-height: 1.6; }
+  .config-input {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; color: var(--text); font-family: 'DM Mono', monospace;
+    font-size: 12px; padding: 10px 12px; outline: none; margin-bottom: 12px;
+  }
+  .config-input:focus { border-color: var(--accent); }
+  .config-hint { font-size: 11px; color: var(--text3); margin-bottom: 16px; line-height: 1.5; }
+
+  /* DROPBOX STATUS BAR */
+  .dbx-status {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .dbx-status .dbx-info { display: flex; align-items: center; gap: 8px; }
+  .dbx-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text3); flex-shrink: 0; }
+  .dbx-dot.ok { background: var(--accent); }
+  .dbx-dot.loading { background: var(--accent3); animation: blink 1s infinite; }
+  .dbx-dot.error { background: var(--danger); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  .dbx-label { color: var(--text2); }
+  .dbx-change { font-size: 11px; color: var(--text3); cursor: pointer; text-decoration: underline; }
+
+  select option { background: var(--surface2); }
+
+  @media (max-width: 400px) {
+    .btn-row { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">PADA Véto<span>Registre journalier</span></div>
+  <div class="vet-pills">
+    <button class="vet-pill active" onclick="setVet('CR')">CR</button>
+    <button class="vet-pill" onclick="setVet('DM')">DM</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- ÉCRAN CONFIG DROPBOX -->
+  <div class="config-screen" id="configScreen">
+    <div class="config-logo">PADA Véto</div>
+    <div class="config-sub">Configuration initiale — une seule fois</div>
+    <div class="config-box">
+      <div class="config-title">🔗 Connexion Dropbox</div>
+      <div class="config-desc">Entrez votre token Dropbox pour connecter l'application à votre fichier Excel. Ce token sera sauvegardé localement sur cet appareil.</div>
+      <input type="password" class="config-input" id="tokenInput" placeholder="sl.u.XXXXXXXXX…">
+      <div class="config-hint">📁 Fichier cible :<br><code style="color:var(--accent2)">Chloé Raoul/Service Vétérinaire/1-VETO/0_SUIVI VETO/Suivi journalier vétérinaire/Suivi journalier véto PADA 2026 - test IA.xlsm</code></div>
+      <button class="btn btn-primary" style="width:100%" onclick="saveToken()">✓ Connecter</button>
+    </div>
+  </div>
+
+  <!-- STATUT DROPBOX -->
+  <div class="dbx-status" id="dbxStatus">
+    <div class="dbx-info">
+      <div class="dbx-dot" id="dbxDot"></div>
+      <span class="dbx-label" id="dbxLabel">Non connecté</span>
+    </div>
+    <span class="dbx-change" onclick="showConfig()">Modifier</span>
+  </div>
+
+  <!-- MICRO -->
+  <div class="mic-zone">
+    <button class="mic-btn" id="micBtn" onclick="toggleMic()">
+      <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 1a4 4 0 0 1 4 4v6a4 4 0 0 1-8 0V5a4 4 0 0 1 4-4zm-2 4v6a2 2 0 0 0 4 0V5a2 2 0 0 0-4 0zm-4 6a6 6 0 0 0 12 0h2a8 8 0 0 1-7 7.938V21h3v2H8v-2h3v-2.062A8 8 0 0 1 4 11h2z"/>
+      </svg>
+    </button>
+    <div class="mic-label" id="micLabel">Appuyer pour dicter</div>
+    <div class="transcript-box" id="transcript">— ce que vous dictez apparaîtra ici —</div>
+  </div>
+
+  <!-- RECHERCHE ANIMAL -->
+  <div class="section-title">Animal</div>
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="animalSearch" placeholder="Recherche par nom, espèce ou ID…" oninput="searchAnimal(this.value)" autocomplete="off">
+    <div class="suggestions" id="suggestions"></div>
+  </div>
+
+  <div class="animal-card" id="animalCard">
+    <div class="field"><label>Local ID</label><div class="field-val em" id="fLocalId">—</div></div>
+    <div class="field"><label>Sexe</label><div class="field-val" id="fSexe">—</div></div>
+    <div class="field"><label>Espèce</label><div class="field-val" id="fEspece">—</div></div>
+    <div class="field"><label>Nom latin</label><div class="field-val" id="fNomLatin" style="font-style:italic;font-size:12px;color:var(--text2)">—</div></div>
+    <div class="field"><label>Prénom</label>
+      <input type="text" id="fPrenom" placeholder="Prénom">
+    </div>
+    <div class="field"><label>Secteur</label>
+      <select id="fSecteur">
+        <option value="">—</option>
+        <option>S1</option><option>S2</option><option>S3</option><option>S4</option><option>S5</option><option>PAdA</option>
+      </select>
+    </div>
+    <div class="field"><label>Poids (kg)</label>
+      <input type="number" id="fPoids" placeholder="ex: 58.5" step="0.1">
+    </div>
+    <div class="field"><label>Date</label>
+      <input type="date" id="fDate">
+    </div>
+  </div>
+
+  <!-- ACTE -->
+  <div class="section-title">Type d'acte</div>
+  <div class="field" style="margin-bottom:14px">
+    <select id="fTypeActe">
+      <option value="">— Sélectionner —</option>
+      <option>Pesée</option>
+      <option>Observation clinique</option>
+      <option>Chirurgie</option>
+      <option>Anesthésie</option>
+      <option>Vaccination</option>
+      <option>Traitement médical</option>
+      <option>Prise de sang</option>
+      <option>Prélèvement</option>
+      <option>Transfert</option>
+      <option>Nutrition</option>
+      <option>Intervention prévue</option>
+      <option>Observation comportementale</option>
+    </select>
+  </div>
+
+  <!-- PORTÉE -->
+  <div class="section-title">Portée</div>
+  <div class="field" style="margin-bottom:14px">
+    <input type="text" id="fPortee" placeholder="ex: Groupe, Individuel…">
+  </div>
+
+  <!-- OBSERVATIONS -->
+  <div class="section-title">Observations</div>
+  <div class="field full" style="margin-bottom:14px">
+    <textarea id="fObs" placeholder="Observations cliniques, comportement, état général…"></textarea>
+  </div>
+
+  <!-- TRAITEMENT -->
+  <div class="section-title">Traitement</div>
+  <div class="field full" style="margin-bottom:10px">
+    <textarea id="fTraitement" placeholder="Protocole, posologie, durée…"></textarea>
+  </div>
+
+  <!-- MÉDICAMENTS -->
+  <div class="section-title">Médicaments utilisés</div>
+  <div class="meds-wrap" id="medsWrap"></div>
+  <div class="search-wrap">
+    <input type="text" class="search-input" id="medSearch" placeholder="Ajouter un médicament…" oninput="searchMed(this.value)" autocomplete="off" style="font-size:14px;padding:10px 14px;">
+    <div class="suggestions" id="medSuggestions"></div>
+  </div>
+
+  <!-- APERÇU & EXPORT -->
+  <div class="btn-row">
+    <button class="btn btn-secondary" onclick="resetForm()">🔄 Effacer</button>
+    <button class="btn btn-primary" onclick="generatePreview()">✓ Valider &amp; Exporter</button>
+  </div>
+
+  <div class="preview-card" id="previewCard">
+    <div class="section-title" style="margin-top:0">Aperçu de la ligne</div>
+    <div id="previewContent"></div>
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-secondary" onclick="document.getElementById('previewCard').classList.remove('show')">✏️ Modifier</button>
+      <button class="btn btn-primary" id="downloadBtn" onclick="saveToDropbox()">☁ Enregistrer dans Dropbox</button>
+    </div>
+  </div>
+
+</main>
+
+<div class="status-bar" id="statusBar">
+  <div class="status-dot"></div>
+  <span id="statusMsg">Prêt</span>
+</div>
+
+<script>
+// ============================================================
+// DONNÉES
+// ============================================================
+const ANIMAUX = [{"localId":"C422","prenom":"Choupinette","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C423","prenom":"Paula","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1063","prenom":"Clothilde","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1210","prenom":"Célestine","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1309","prenom":"Phoebe","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1310","prenom":"Cléo","sexe":"M","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1312","prenom":"Capucine","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1358","prenom":"Paco","sexe":"M","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1386","prenom":"Diego","sexe":"M","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1417","prenom":"Cesar","sexe":"M","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C1457","prenom":"Piels","sexe":"F","espece":"Alpaga","nomLatin":"Vicugna pacos","secteur":"S2"},{"localId":"C785","prenom":"Inigo","sexe":"M","espece":"Atèle","nomLatin":"Ateles hybridus","secteur":"S1"},{"localId":"C786","prenom":"Itsch","sexe":"M","espece":"Atèle","nomLatin":"Ateles hybridus","secteur":"S1"},{"localId":"C929","prenom":"Bangka","sexe":"M","espece":"Binturong","nomLatin":"Arcticitis binturong","secteur":"S2"},{"localId":"C977","prenom":"Fifi","sexe":"F","espece":"Binturong","nomLatin":"Arcticitis binturong","secteur":"S2"},{"localId":"C1415","prenom":"Sangku","sexe":"M","espece":"Binturong","nomLatin":"Arcticitis binturong","secteur":"S2"},{"localId":"C1416","prenom":"Rimba","sexe":"M","espece":"Binturong","nomLatin":"Arcticitis binturong","secteur":"S2"},{"localId":"C823","prenom":"Frérot #05","sexe":"M","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C938","prenom":"Myrtille #60","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C967","prenom":"Ody #06","sexe":"M","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1012","prenom":"Bouquetin #10","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1023","prenom":"Bouquetin #50","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1175","prenom":"Bouquetin #04","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1185","prenom":"Bouquetin #40","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1269","prenom":"Bouquetin #30","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1314","prenom":"Bouquetin #02","sexe":"M","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1445","prenom":"-","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1446","prenom":"-","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1447","prenom":"-","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1480","prenom":"Bouquetin #11","sexe":"M","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C1483","prenom":"Bouquetin #21","sexe":"F","espece":"Bouquetin","nomLatin":"Capra ibex","secteur":"S3"},{"localId":"C671","prenom":"Jovena","sexe":"F","espece":"Capybara","nomLatin":"Hydrochoerus hydrochaeris","secteur":"S4"},{"localId":"C787","prenom":"Pequeña","sexe":"F","espece":"Capybara","nomLatin":"Hydrochoerus hydrochaeris","secteur":"S4"},{"localId":"C788","prenom":"Hermana","sexe":"F","espece":"Capybara","nomLatin":"Hydrochoerus hydrochaeris","secteur":"S4"},{"localId":"C864","prenom":"Céko","sexe":"M","espece":"Cerf cochon","nomLatin":"Axis porcinus","secteur":"S3"},{"localId":"C1329","prenom":"Sheldon","sexe":"M","espece":"Cerf cochon","nomLatin":"Axis porcinus","secteur":"S3"},{"localId":"C1332","prenom":"Amy","sexe":"F","espece":"Cerf cochon","nomLatin":"Axis porcinus","secteur":"S3"},{"localId":"C1467","prenom":"Atika","sexe":"F","espece":"Cerf cochon","nomLatin":"Axis porcinus","secteur":"S3"},{"localId":"C598","prenom":"Thor","sexe":"M","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C684","prenom":"Laya","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C794","prenom":"Nakts","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C795","prenom":"Daugava","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C796","prenom":"Rasa","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1121","prenom":"Thorold #2","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1128","prenom":"Thorold #20","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1190","prenom":"Thorold #4","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1278","prenom":"Jacko #20","sexe":"M","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1410","prenom":"Shan","sexe":"F","espece":"Cerf de Thorold","nomLatin":"Cervus albirostris","secteur":"S3"},{"localId":"C1132","prenom":"Zara","sexe":"F","espece":"Cerf huppé","nomLatin":"Elaphodus cephalophus","secteur":"S2"},{"localId":"C1221","prenom":"Simon","sexe":"M","espece":"Cerf huppé","nomLatin":"Elaphodus cephalophus","secteur":"S2"},{"localId":"C328","prenom":"","sexe":"F","espece":"Cerf sika du Japon","nomLatin":"Cervus nippon","secteur":"S2"},{"localId":"C336","prenom":"","sexe":"F","espece":"Cerf sika du Japon","nomLatin":"Cervus nippon","secteur":"S4"},{"localId":"C1174","prenom":"Sika #1","sexe":"M","espece":"Cerf sika du Japon","nomLatin":"Cervus nippon","secteur":"S2"},{"localId":"C1182","prenom":"Sika #07","sexe":"M","espece":"Cerf sika du Japon","nomLatin":"Cervus nippon","secteur":"S2"},{"localId":"C637","prenom":"Mariuss","sexe":"F","espece":"Chamois","nomLatin":"Rupicapra rupicapra","secteur":"S3"},{"localId":"C745","prenom":"Catherine","sexe":"F","espece":"Chamois","nomLatin":"Rupicapra rupicapra","secteur":"S3"},{"localId":"C952","prenom":"Goulven","sexe":"M","espece":"Chamois","nomLatin":"Rupicapra rupicapra","secteur":"S3"},{"localId":"C556","prenom":"Braguette","sexe":"F","espece":"Cobe de lechwe","nomLatin":"Kobus leche","secteur":"S1"},{"localId":"C799","prenom":"Bobby","sexe":"M","espece":"Cobe de lechwe","nomLatin":"Kobus leche","secteur":"S1"},{"localId":"C1216","prenom":"Palmito","sexe":"M","espece":"Coendou","nomLatin":"Coendou prehensilis","secteur":"S4"},{"localId":"C1451","prenom":"Jakob","sexe":"M","espece":"Coendou","nomLatin":"Coendou prehensilis","secteur":"S4"},{"localId":"C1452","prenom":"Pavio","sexe":"M","espece":"Coendou","nomLatin":"Coendou prehensilis","secteur":"S4"},{"localId":"C855","prenom":"Sanjiv","sexe":"M","espece":"Dhole","nomLatin":"Cuon alpinus lepturus","secteur":"S3"},{"localId":"C1223","prenom":"Asha","sexe":"F","espece":"Dik-dik","nomLatin":"Madoqua kirkii","secteur":"S4"},{"localId":"C1497","prenom":"Limpopo","sexe":"M","espece":"Dik-Dik","nomLatin":"Madoqua kirkii","secteur":"S4"},{"localId":"C931","prenom":"Flap","sexe":"M","espece":"Ecureuil de Prévost","nomLatin":"Callosciurus prevostii rafflesii","secteur":"S2"},{"localId":"C1427","prenom":"Sandy","sexe":"F","espece":"Ecureuil de Prévost","nomLatin":"Callosciurus prevostii rafflesii","secteur":"S2"},{"localId":"C1217","prenom":"Anoky","sexe":"M","espece":"Fourmilier géant","nomLatin":"Myrmecophaga tridactyla","secteur":"S4"},{"localId":"C1089","prenom":"Roland","sexe":"M","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C1218","prenom":"Safia","sexe":"F","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C1370","prenom":"Ouadi","sexe":"M","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C1380","prenom":"Haouache","sexe":"F","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C1471","prenom":"Massaky","sexe":"F","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C1498","prenom":"Nara","sexe":"F","espece":"Gazelle de Mhorr","nomLatin":"Nanger dama mhorr","secteur":"S1"},{"localId":"C2","prenom":"GG","sexe":"M","espece":"Gibbon lar","nomLatin":"Hylobates lar","secteur":"S1"},{"localId":"C6","prenom":"Olga","sexe":"F","espece":"Gibbon lar","nomLatin":"Hylobates lar","secteur":"S4"},{"localId":"C842","prenom":"Kedua","sexe":"M","espece":"Gibbon lar","nomLatin":"Hylobates lar","secteur":"S4"},{"localId":"C14","prenom":"Jojo","sexe":"M","espece":"Gibbon leuco","nomLatin":"Nomascus leucogenys","secteur":"S1"},{"localId":"C481","prenom":"Zaïd","sexe":"M","espece":"Girafe","nomLatin":"Giraffa camelopardalis rothschildi","secteur":"S1"},{"localId":"C1462","prenom":"Isis","sexe":"F","espece":"Girafe","nomLatin":"Giraffa camelopardalis rothschildi","secteur":"S1"},{"localId":"C1469","prenom":"Talulah","sexe":"F","espece":"Girafe","nomLatin":"Giraffa camelopardalis rothschildi","secteur":"S1"},{"localId":"C1479","prenom":"Sunna","sexe":"F","espece":"Glouton","nomLatin":"Gulo gulo gulo","secteur":"S3"},{"localId":"C370","prenom":"Abbe","sexe":"M","espece":"Glouton","nomLatin":"Gulo gulo gulo","secteur":"S3"},{"localId":"C1148","prenom":"Nanga","sexe":"M","espece":"Goral","nomLatin":"Naemorhedus griseus","secteur":"S3"},{"localId":"C1355","prenom":"Vicky","sexe":"F","espece":"Guépard","nomLatin":"Acinonyx jubatus soemmeringii","secteur":"S2"},{"localId":"C1448","prenom":"Sahel","sexe":"M","espece":"Guépard","nomLatin":"Acinonyx jubatus soemmeringii","secteur":"S2"},{"localId":"C1449","prenom":"Wali","sexe":"M","espece":"Guépard","nomLatin":"Acinonyx jubatus soemmeringii","secteur":"S2"},{"localId":"C1351","prenom":"Mudiwa","sexe":"F","espece":"Hippopotame pygmée","nomLatin":"Choeropsis liberiensis","secteur":"S4"},{"localId":"C1352","prenom":"Moseka","sexe":"F","espece":"Hippopotame pygmée","nomLatin":"Choeropsis liberiensis","secteur":"S4"},{"localId":"C869","prenom":"Torunn","sexe":"F","espece":"Kulan","nomLatin":"Equus hemionus kulan","secteur":"S3"},{"localId":"C870","prenom":"Tonje","sexe":"F","espece":"Kulan","nomLatin":"Equus hemionus kulan","secteur":"S3"},{"localId":"C1388","prenom":"Mato","sexe":"M","espece":"Kulan","nomLatin":"Equus hemionus kulan","secteur":"S3"},{"localId":"C744","prenom":"Bonnie","sexe":"F","espece":"Lémur couronné","nomLatin":"Eulemur coronatus","secteur":"S2"},{"localId":"C1215","prenom":"Loustik","sexe":"M","espece":"Lémur couronné","nomLatin":"Eulemur coronatus","secteur":"S2"},{"localId":"C1249","prenom":"Baruto","sexe":"M","espece":"Léopard de l'Amour","nomLatin":"Panthera pardus orientalis","secteur":"S3"},{"localId":"C1152","prenom":"Suyiana","sexe":"F","espece":"Léopard de l'Amour","nomLatin":"Panthera pardus orientalis","secteur":"S3"},{"localId":"C1426","prenom":"Fazan","sexe":"M","espece":"Lion","nomLatin":"Panthera leo","secteur":"S1"},{"localId":"C1304","prenom":"Tawa","sexe":"F","espece":"Lion","nomLatin":"Panthera leo","secteur":"S1"},{"localId":"C1476","prenom":"Nora","sexe":"F","espece":"Lion","nomLatin":"Panthera leo","secteur":"S1"},{"localId":"C707","prenom":"Kissos","sexe":"M","espece":"Loup","nomLatin":"Canis lupus","secteur":"S3"},{"localId":"C851","prenom":"Hateya","sexe":"F","espece":"Loup","nomLatin":"Canis lupus","secteur":"S3"},{"localId":"C852","prenom":"Taïma","sexe":"F","espece":"Loup","nomLatin":"Canis lupus","secteur":"S3"},{"localId":"C1103","prenom":"Anoki","sexe":"M","espece":"Loup","nomLatin":"Canis lupus","secteur":"S3"},{"localId":"C762","prenom":"Fuzhi","sexe":"M","espece":"Loutre cendrée","nomLatin":"Aonyx cinerea","secteur":"S4"},{"localId":"C1220","prenom":"Freya","sexe":"F","espece":"Loutre cendrée","nomLatin":"Aonyx cinerea","secteur":"S4"},{"localId":"C50","prenom":"Flora","sexe":"F","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C54","prenom":"Zira","sexe":"F","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C63","prenom":"Arthur","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C59","prenom":"Albator","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C57","prenom":"Daenerys","sexe":"F","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C64","prenom":"Scar","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C65","prenom":"Elronde","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C49","prenom":"Cruella","sexe":"F","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C916","prenom":"Naïma","sexe":"F","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C921","prenom":"Malo","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C1468","prenom":"Wermut","sexe":"M","espece":"Magot","nomLatin":"Macaca sylvanus","secteur":"S2"},{"localId":"C109","prenom":"Soa","sexe":"M","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C98","prenom":"El Diablo","sexe":"M","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C96","prenom":"Orty","sexe":"F","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C865","prenom":"Tumaï","sexe":"M","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C992","prenom":"Zanaka","sexe":"F","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C1068","prenom":"Juliette","sexe":"F","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C1069","prenom":"Julia","sexe":"F","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C1094","prenom":"Locomby","sexe":"M","espece":"Maki catta","nomLatin":"Lemur catta","secteur":"S2"},{"localId":"C983","prenom":"Markhor K1","sexe":"M","espece":"Markhor","nomLatin":"Capra falconeri heptneri","secteur":"S3"},{"localId":"C997","prenom":"Markhor #57","sexe":"M","espece":"Markhor","nomLatin":"Capra falconeri heptneri","secteur":"S3"},{"localId":"C906","prenom":"-","sexe":"F","espece":"Mouton d'Ouessant","nomLatin":"Ovis aries ouessant","secteur":"S2"},{"localId":"C1454","prenom":"Khamilloue","sexe":"F","espece":"Mouton d'Ouessant","nomLatin":"Ovis aries ouessant","secteur":"S2"},{"localId":"C1116","prenom":"Will","sexe":"M","espece":"Oryx beisa","nomLatin":"Oryx beisa","secteur":"S1"},{"localId":"C748","prenom":"Palikou","sexe":"F","espece":"Ours à collier","nomLatin":"Ursus thibetanus","secteur":"S3"},{"localId":"C758","prenom":"Irène","sexe":"F","espece":"Ours à collier","nomLatin":"Ursus thibetanus","secteur":"S3"},{"localId":"C759","prenom":"Giovanna","sexe":"F","espece":"Ours à collier","nomLatin":"Ursus thibetanus","secteur":"S3"},{"localId":"C760","prenom":"Malta","sexe":"F","espece":"Ours à collier","nomLatin":"Ursus thibetanus","secteur":"S3"},{"localId":"C969","prenom":"Mushu","sexe":"F","espece":"Panda roux","nomLatin":"Ailurus fulgens","secteur":"S3"},{"localId":"C1164","prenom":"Oshi","sexe":"M","espece":"Panda roux","nomLatin":"Ailurus fulgens","secteur":"S3"},{"localId":"C1333","prenom":"Lali","sexe":"F","espece":"Panda roux","nomLatin":"Ailurus fulgens","secteur":"S3"},{"localId":"C1369","prenom":"Meï","sexe":"F","espece":"Panda roux","nomLatin":"Ailurus fulgens","secteur":"S3"},{"localId":"C1477","prenom":"Espero","sexe":"M","espece":"Panthère des neiges","nomLatin":"Panthera uncia","secteur":"S2"},{"localId":"C1170","prenom":"Nala","sexe":"F","espece":"Panthère des neiges","nomLatin":"Panthera uncia","secteur":"S2"},{"localId":"C1044","prenom":"Elmo","sexe":"M","espece":"Paresseux","nomLatin":"Choloepus didactylus","secteur":"S4"},{"localId":"C1065","prenom":"Juna","sexe":"F","espece":"Paresseux","nomLatin":"Choloepus didactylus","secteur":"S4"},{"localId":"C488","prenom":"Sahi","sexe":"F","espece":"Porc-épic","nomLatin":"Hystrix cristata","secteur":"S2"},{"localId":"C776","prenom":"Durotan","sexe":"M","espece":"Potamochère","nomLatin":"Potamochoerus porcus","secteur":"S1"},{"localId":"C1297","prenom":"Draka","sexe":"F","espece":"Potamochère","nomLatin":"Potamochoerus porcus","secteur":"S1"},{"localId":"C1487","prenom":"Potatouille","sexe":"M","espece":"Potamochère","nomLatin":"Potamochoerus porcus","secteur":"S1"},{"localId":"C1142","prenom":"Esperanza","sexe":"F","espece":"Pudu","nomLatin":"Pudu puda","secteur":"S4"},{"localId":"C1147","prenom":"Pablo","sexe":"M","espece":"Pudu","nomLatin":"Pudu puda","secteur":"S4"},{"localId":"C1163","prenom":"Cuzco","sexe":"M","espece":"Pudu","nomLatin":"Pudu puda","secteur":"S4"},{"localId":"C527","prenom":"Candy","sexe":"M","espece":"Raton","nomLatin":"Procyon lotor","secteur":"S3"},{"localId":"C651","prenom":"Waltham","sexe":"M","espece":"Raton","nomLatin":"Procyon lotor","secteur":"S3"},{"localId":"C650","prenom":"Purina","sexe":"F","espece":"Raton","nomLatin":"Procyon lotor","secteur":"S3"},{"localId":"C1313","prenom":"Lupin","sexe":"F","espece":"Raton","nomLatin":"Procyon lotor","secteur":"S3"},{"localId":"C1183","prenom":"Elisabeth","sexe":"F","espece":"Renne","nomLatin":"Rangifer tarandus","secteur":"S3"},{"localId":"C1083","prenom":"Garou","sexe":"M","espece":"Renne","nomLatin":"Rangifer tarandus","secteur":"S3"},{"localId":"C1085","prenom":"Gabi","sexe":"F","espece":"Renne","nomLatin":"Rangifer tarandus","secteur":"S3"},{"localId":"C955","prenom":"Bilbo","sexe":"M","espece":"Saïmiri","nomLatin":"Saimiri boliviensis peruviensis","secteur":"S4"},{"localId":"C957","prenom":"Chilio","sexe":"M","espece":"Saïmiri","nomLatin":"Saimiri boliviensis peruviensis","secteur":"S4"},{"localId":"C12","prenom":"Elias/Waru","sexe":"M","espece":"Siamang","nomLatin":"Symphalangus syndactylus","secteur":"S1"},{"localId":"C11","prenom":"Honey","sexe":"F","espece":"Siamang","nomLatin":"Symphalangus syndactylus","secteur":"S1"},{"localId":"C947","prenom":"Tuli","sexe":"M","espece":"Siamang","nomLatin":"Symphalangus syndactylus","secteur":"S1"},{"localId":"C685","prenom":"Mzéré","sexe":"M","espece":"Suricate","nomLatin":"Suricata suricatta","secteur":"S2"},{"localId":"C686","prenom":"Kanthu","sexe":"M","espece":"Suricate","nomLatin":"Suricata suricatta","secteur":"S2"},{"localId":"C617","prenom":"Kali","sexe":"F","espece":"Tahr","nomLatin":"Hemitragus jemlahicus","secteur":"S3"},{"localId":"C1247","prenom":"Bobun","sexe":"M","espece":"Takin de Mishmi","nomLatin":"Budorcas taxicolor taxicolor","secteur":"S3"},{"localId":"C1321","prenom":"Jiao","sexe":"M","espece":"Takin de Sichuan","nomLatin":"Budorcas taxicolor tibetana","secteur":"S3"},{"localId":"C1461","prenom":"Sankhu","sexe":"M","espece":"Takin doré","nomLatin":"Budorcas taxicolor bedfordi","secteur":"S3"},{"localId":"C1475","prenom":"Dom","sexe":"M","espece":"Takin doré","nomLatin":"Budorcas taxicolor bedfordi","secteur":"S3"},{"localId":"C1084","prenom":"Doc","sexe":"M","espece":"Tamarin pinché","nomLatin":"Saguinus oedipus","secteur":"S4"},{"localId":"C1127","prenom":"Aramis","sexe":"F","espece":"Tamarin pinché","nomLatin":"Saguinus oedipus","secteur":"S4"},{"localId":"C1262","prenom":"Fly","sexe":"M","espece":"Tamarin pinché","nomLatin":"Saguinus oedipus","secteur":"S4"},{"localId":"C1324","prenom":"Milady","sexe":"F","espece":"Tamarin pinché","nomLatin":"Saguinus oedipus","secteur":"S4"},{"localId":"C769","prenom":"Toto","sexe":"M","espece":"Tapir terrestre","nomLatin":"Tapirus terrestris","secteur":"S4"},{"localId":"C991","prenom":"Rio","sexe":"M","espece":"Tapir terrestre","nomLatin":"Tapirus terrestris","secteur":"S4"},{"localId":"C1470","prenom":"Paz","sexe":"F","espece":"Tapir terrestre","nomLatin":"Tapirus terrestris","secteur":"S4"},{"localId":"C1153","prenom":"Michi","sexe":"F","espece":"Tatou","nomLatin":"Tolypeutes matacus","secteur":"S4"},{"localId":"C1003","prenom":"Brios","sexe":"M","espece":"Tatou","nomLatin":"Tolypeutes matacus","secteur":"S4"},{"localId":"C180","prenom":"Saphir","sexe":"M","espece":"Tigre","nomLatin":"Panthera tigris","secteur":"S4"},{"localId":"C1385","prenom":"Irina","sexe":"F","espece":"Tigre","nomLatin":"Panthera tigris","secteur":"S4"},{"localId":"C1166","prenom":"Max","sexe":"M","espece":"Vari roux","nomLatin":"Varecia rubra","secteur":"S2"},{"localId":"C1168","prenom":"Riana","sexe":"F","espece":"Vari roux","nomLatin":"Varecia rubra","secteur":"S2"},{"localId":"C1169","prenom":"Bako","sexe":"F","espece":"Vari roux","nomLatin":"Varecia rubra","secteur":"S2"},{"localId":"C793","prenom":"Etosha","sexe":"F","espece":"Zèbre","nomLatin":"Equus zebra hartmannae","secteur":"S1"},{"localId":"C1139","prenom":"Ungandir","sexe":"M","espece":"Zèbre","nomLatin":"Equus zebra hartmannae","secteur":"S1"},{"localId":"C1307","prenom":"Luena","sexe":"F","espece":"Zèbre","nomLatin":"Equus zebra hartmannae","secteur":"S1"},{"localId":"C1419","prenom":"Himba","sexe":"F","espece":"Zèbre","nomLatin":"Equus zebra hartmannae","secteur":"S1"},{"localId":"C1545","prenom":"Sangha","sexe":"F","espece":"Lion","nomLatin":"Panthera leo","secteur":""},{"localId":"C1544","prenom":"Amboseli","sexe":"M","espece":"Lion","nomLatin":"Panthera leo","secteur":""}];
+
+const MEDICAMENTS = [{"nom":"Aluminal","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Amoxicilline","stupefiants":false,"ains":false,"ais":false,"antibiotique":true,"vermifuge":false},{"nom":"Atipamézole","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Buprenorphine","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Butorphanol","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Butox","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Citramox","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Clavaseptin","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Clopixol","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Cydectine","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Dermipred 10","stupefiants":false,"ains":false,"ais":true,"antibiotique":false,"vermifuge":false},{"nom":"Dermipred 20","stupefiants":false,"ains":false,"ais":true,"antibiotique":false,"vermifuge":false},{"nom":"Gabapentine","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Isoflurane","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Kétamine","stupefiants":true,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Medetomidine","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Meloxicam","stupefiants":false,"ains":false,"ais":false,"antibiotique":true,"vermifuge":false},{"nom":"Midazolam","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Mirtazapine","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Panacur","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":true},{"nom":"Shotapen","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Strongid","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false},{"nom":"Synulox 500","stupefiants":false,"ains":false,"ais":false,"antibiotique":true,"vermifuge":false},{"nom":"Synulox 50","stupefiants":false,"ains":false,"ais":false,"antibiotique":true,"vermifuge":false},{"nom":"Trisulmix","stupefiants":false,"ains":false,"ais":false,"antibiotique":true,"vermifuge":false},{"nom":"Valbazen","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":true},{"nom":"Zylkène","stupefiants":false,"ains":false,"ais":false,"antibiotique":false,"vermifuge":false}];
+
+// ============================================================
+// ÉTAT
+// ============================================================
+let currentVet = 'CR';
+let selectedAnimal = null;
+let selectedMeds = [];
+let recognition = null;
+let isListening = false;
+
+// ============================================================
+// INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded', () => {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('fDate').value = today;
+  setupSpeech();
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.search-wrap')) {
+      document.getElementById('suggestions').classList.remove('show');
+      document.getElementById('medSuggestions').classList.remove('show');
+    }
+  });
+  // Vérifier si token déjà sauvegardé
+  const token = localStorage.getItem('dbx_token');
+  if (token) {
+    initDropbox();
+  } else {
+    // Afficher l'écran de config
+  }
+});
+
+function setVet(v) {
+  currentVet = v;
+  document.querySelectorAll('.vet-pill').forEach(p => p.classList.toggle('active', p.textContent === v));
+}
+
+// ============================================================
+// DROPBOX
+// ============================================================
+const DBX_FILE_PATH = '/Chloé Raoul/Service Vétérinaire/1-VETO/0_SUIVI VETO/Suivi journalier vétérinaire/Suivi journalier véto PADA 2026 - test IA.xlsm';
+
+function saveToken() {
+  const t = document.getElementById('tokenInput').value.trim();
+  if (!t) { alert('Veuillez entrer un token.'); return; }
+  localStorage.setItem('dbx_token', t);
+  document.getElementById('configScreen').classList.add('hidden');
+  initDropbox();
+}
+
+function showConfig() {
+  document.getElementById('configScreen').classList.remove('hidden');
+  const t = localStorage.getItem('dbx_token') || '';
+  document.getElementById('tokenInput').value = t;
+}
+
+function setDbxStatus(state, msg) {
+  const dot = document.getElementById('dbxDot');
+  const label = document.getElementById('dbxLabel');
+  dot.className = 'dbx-dot ' + state;
+  label.textContent = msg;
+}
+
+async function dbxFetch(url, token, extraHeaders = {}, body = null) {
+  const res = await fetch('/.netlify/functions/dropbox', {
+    method: 'POST',
+    headers: {
+      'Authorization': 'Bearer ' + token,
+      'x-dropbox-url': url,
+      ...extraHeaders,
+    },
+    body: body,
+  });
+  return res;
+}
+
+async function initDropbox() {
+  const token = localStorage.getItem('dbx_token');
+  if (!token) { showConfig(); return; }
+  setDbxStatus('loading', 'Connexion à Dropbox…');
+  try {
+    const res = await dbxFetch(
+      'https://api.dropboxapi.com/2/users/get_current_account',
+      token,
+      { 'Content-Type': 'application/json' },
+      'null'
+    );
+    if (!res.ok) throw new Error('Token invalide');
+    const user = await res.json();
+    setDbxStatus('ok', '✓ Connecté — ' + (user.name?.display_name || 'Dropbox'));
+    document.getElementById('configScreen').classList.add('hidden');
+  } catch(e) {
+    setDbxStatus('error', '✗ Erreur — token invalide ?');
+    setTimeout(showConfig, 1500);
+  }
+}
+
+async function saveToDropbox() {
+  const token = localStorage.getItem('dbx_token');
+  if (!token) { showConfig(); return; }
+
+  const btn = document.getElementById('downloadBtn');
+  btn.textContent = '⏳ Enregistrement…';
+  btn.disabled = true;
+  setDbxStatus('loading', 'Téléchargement du fichier…');
+
+  try {
+    // 1. Télécharger le fichier depuis Dropbox via proxy
+    const dlRes = await dbxFetch(
+      'https://content.dropboxapi.com/2/files/download',
+      token,
+      { 'Dropbox-API-Arg': JSON.stringify({ path: DBX_FILE_PATH }) }
+    );
+    if (!dlRes.ok) throw new Error('Impossible de télécharger le fichier');
+
+    const arrayBuffer = await dlRes.arrayBuffer();
+    const wb = XLSX.read(arrayBuffer, { type: 'array', bookVBA: true });
+    const ws = wb.Sheets['Suivi'];
+
+    // 2. Construire la nouvelle ligne
+    const d = getFormData();
+    const hasStupefiants = d.meds.some(m => m.stupefiants) ? 'X' : '';
+    const hasAins = d.meds.some(m => m.ains) ? 'X' : '';
+    const hasAis = d.meds.some(m => m.ais) ? 'X' : '';
+    const hasAntibio = d.meds.some(m => m.antibiotique) ? 'X' : '';
+    const hasVermifuge = d.meds.some(m => m.vermifuge) ? 'X' : '';
+
+    const newRow = [
+      '', '', '', '',         // A-D: vides
+      d.date,                 // E
+      d.vet,                  // F
+      d.espece,               // G
+      d.nomLatin,             // H
+      d.localId,              // I
+      d.prenom,               // J
+      d.sexe,                 // K
+      d.poids ? parseFloat(d.poids) : '', // L
+      d.secteur,              // M
+      d.typeActe,             // N
+      d.portee,               // O
+      '',                     // P: formule (laissée vide)
+      '',                     // Q: formule (laissée vide)
+      d.observations,         // R
+      d.traitement,           // S
+      hasStupefiants,         // T
+      hasAins,                // U
+      hasAis,                 // V
+      hasAntibio,             // W
+      hasVermifuge,           // X
+    ];
+
+    // 3. Trouver la dernière ligne et ajouter
+    const range = XLSX.utils.decode_range(ws['!ref'] || 'A1:X2');
+    let lastRow = 2;
+    for (let r = range.e.r; r >= 2; r--) {
+      const cell = ws[XLSX.utils.encode_cell({r, c: 4})];
+      if (cell && cell.v) { lastRow = r; break; }
+    }
+    const newRowIdx = lastRow + 1;
+    newRow.forEach((val, ci) => {
+      if (val === '' || val === null || val === undefined) return;
+      const addr = XLSX.utils.encode_cell({r: newRowIdx, c: ci});
+      ws[addr] = { v: val, t: typeof val === 'number' ? 'n' : 's' };
+    });
+    if (newRowIdx > range.e.r) {
+      range.e.r = newRowIdx;
+      ws['!ref'] = XLSX.utils.encode_range(range);
+    }
+
+    // 4. Ré-uploader vers Dropbox via proxy
+    setDbxStatus('loading', 'Enregistrement dans Dropbox…');
+    const wbOut = XLSX.write(wb, { type: 'array', bookType: 'xlsx', bookVBA: true });
+    const blob = new Blob([wbOut], { type: 'application/octet-stream' });
+
+    const upRes = await dbxFetch(
+      'https://content.dropboxapi.com/2/files/upload',
+      token,
+      {
+        'Dropbox-API-Arg': JSON.stringify({
+          path: DBX_FILE_PATH,
+          mode: 'overwrite',
+          autorename: false,
+          mute: false
+        })
+      },
+      blob
+    );
+
+    if (!upRes.ok) throw new Error('Erreur lors de l\'upload');
+
+    setDbxStatus('ok', '✓ Ligne enregistrée dans Dropbox');
+    showStatus('✓ Enregistré dans Dropbox — ligne ' + (newRowIdx + 1));
+    document.getElementById('previewCard').classList.remove('show');
+    resetForm();
+
+  } catch(err) {
+    setDbxStatus('error', '✗ Erreur : ' + err.message);
+    showStatus('⚠ Erreur : ' + err.message);
+  } finally {
+    btn.textContent = '☁ Enregistrer dans Dropbox';
+    btn.disabled = false;
+  }
+}
+
+// ============================================================
+// RECONNAISSANCE VOCALE
+// ============================================================
+function setupSpeech() {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    document.getElementById('micLabel').textContent = 'Dictée non supportée sur ce navigateur';
+    document.getElementById('micBtn').style.opacity = '0.4';
+    return;
+  }
+  recognition = new SpeechRecognition();
+  recognition.lang = 'fr-FR';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = (event) => {
+    let interim = '', final = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const t = event.results[i][0].transcript;
+      if (event.results[i].isFinal) final += t;
+      else interim += t;
+    }
+    document.getElementById('transcript').textContent = final || interim;
+    if (final) parseTranscript(final);
+  };
+
+  recognition.onerror = (e) => {
+    showStatus('Erreur micro : ' + e.error);
+    stopMic();
+  };
+
+  recognition.onend = () => { if (isListening) recognition.start(); };
+}
+
+function toggleMic() {
+  if (!recognition) return;
+  if (isListening) stopMic();
+  else startMic();
+}
+
+function startMic() {
+  recognition.start();
+  isListening = true;
+  document.getElementById('micBtn').classList.add('listening');
+  document.getElementById('micLabel').textContent = 'En écoute… appuyer pour arrêter';
+}
+
+function stopMic() {
+  recognition.stop();
+  isListening = false;
+  document.getElementById('micBtn').classList.remove('listening');
+  document.getElementById('micLabel').textContent = 'Appuyer pour dicter';
+}
+
+// ============================================================
+// PARSING DE LA DICTÉE
+// ============================================================
+function normalise(s) {
+  return s.toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .trim();
+}
+
+function parseTranscript(text) {
+  const n = normalise(text);
+
+  // 1. Chercher un animal par prénom ou espèce
+  let best = null, bestScore = 0;
+  for (const a of ANIMAUX) {
+    const names = [a.prenom, a.espece, a.localId].map(s => normalise(s || ''));
+    for (const nm of names) {
+      if (nm && n.includes(nm) && nm.length > bestScore) {
+        best = a; bestScore = nm.length;
+      }
+    }
+  }
+  if (best) fillAnimal(best);
+
+  // 2. Poids
+  const poidsMatch = n.match(/(\d+(?:[.,]\d+)?)\s*(?:kg|kilo|kilos)/);
+  if (poidsMatch) document.getElementById('fPoids').value = poidsMatch[1].replace(',','.');
+
+  // 3. Type d'acte
+  const acteMap = {
+    'pese': 'Pesée', 'pesee': 'Pesée', 'balance': 'Pesée',
+    'observation': 'Observation clinique', 'clinique': 'Observation clinique',
+    'chirurgie': 'Chirurgie', 'operation': 'Chirurgie',
+    'anesthesie': 'Anesthésie', 'anesthesier': 'Anesthésie',
+    'vaccin': 'Vaccination', 'vaccination': 'Vaccination',
+    'traitement': 'Traitement médical', 'soin': 'Traitement médical',
+    'prise de sang': 'Prise de sang', 'prelevement': 'Prélèvement',
+    'transfert': 'Transfert', 'nutrition': 'Nutrition'
+  };
+  const sel = document.getElementById('fTypeActe');
+  for (const [k, v] of Object.entries(acteMap)) {
+    if (n.includes(k)) { sel.value = v; break; }
+  }
+
+  // 4. Médicaments
+  for (const m of MEDICAMENTS) {
+    if (n.includes(normalise(m.nom)) && !selectedMeds.find(x => x.nom === m.nom)) {
+      addMed(m);
+    }
+  }
+
+  // 5. Remplir observations avec la dictée complète
+  if (!document.getElementById('fObs').value) {
+    document.getElementById('fObs').value = text.trim();
+  }
+}
+
+// ============================================================
+// ANIMAL
+// ============================================================
+function searchAnimal(q) {
+  const sugg = document.getElementById('suggestions');
+  if (!q || q.length < 2) { sugg.classList.remove('show'); return; }
+  const nq = normalise(q);
+  const results = ANIMAUX.filter(a =>
+    normalise(a.prenom || '').includes(nq) ||
+    normalise(a.espece || '').includes(nq) ||
+    normalise(a.localId || '').includes(nq)
+  ).slice(0, 8);
+  if (!results.length) { sugg.classList.remove('show'); return; }
+  sugg.innerHTML = results.map(a => `
+    <div class="suggestion-item" onclick="fillAnimal(${JSON.stringify(a).replace(/"/g,'&quot;')})">
+      <div>
+        <div class="sug-name">${a.prenom || '—'} <span style="color:var(--text2);font-weight:300">${a.espece}</span></div>
+        <div class="sug-info">${a.localId} · ${a.sexe}</div>
+      </div>
+      <div class="sug-badge">${a.secteur}</div>
+    </div>`).join('');
+  sugg.classList.add('show');
+}
+
+function fillAnimal(a) {
+  selectedAnimal = a;
+  document.getElementById('fLocalId').textContent = a.localId;
+  document.getElementById('fSexe').textContent = a.sexe;
+  document.getElementById('fEspece').textContent = a.espece;
+  document.getElementById('fNomLatin').textContent = a.nomLatin;
+  document.getElementById('fPrenom').value = a.prenom || '';
+  document.getElementById('fSecteur').value = a.secteur || '';
+  document.getElementById('animalCard').classList.add('found');
+  document.getElementById('suggestions').classList.remove('show');
+  document.getElementById('animalSearch').value = '';
+  showStatus(a.prenom || a.espece + ' trouvé·e');
+}
+
+// ============================================================
+// MÉDICAMENTS
+// ============================================================
+function searchMed(q) {
+  const sugg = document.getElementById('medSuggestions');
+  if (!q || q.length < 2) { sugg.classList.remove('show'); return; }
+  const nq = normalise(q);
+  const results = MEDICAMENTS.filter(m => normalise(m.nom).includes(nq)).slice(0, 6);
+  if (!results.length) { sugg.classList.remove('show'); return; }
+  sugg.innerHTML = results.map(m => `
+    <div class="suggestion-item" onclick="addMedByName('${m.nom.replace(/'/g,"\\'")}')"  >
+      <div class="sug-name">${m.nom}</div>
+      <div class="sug-info">${getMedCats(m)}</div>
+    </div>`).join('');
+  sugg.classList.add('show');
+}
+
+function getMedCats(m) {
+  const cats = [];
+  if (m.stupefiants) cats.push('Stupéfiant');
+  if (m.ains) cats.push('AINS');
+  if (m.ais) cats.push('AIS');
+  if (m.antibiotique) cats.push('Antibiotique');
+  if (m.vermifuge) cats.push('Vermifuge');
+  return cats.join(' · ') || 'Autre';
+}
+
+function addMedByName(name) {
+  const m = MEDICAMENTS.find(x => x.nom === name);
+  if (m) addMed(m);
+  document.getElementById('medSearch').value = '';
+  document.getElementById('medSuggestions').classList.remove('show');
+}
+
+function addMed(m) {
+  if (selectedMeds.find(x => x.nom === m.nom)) return;
+  selectedMeds.push(m);
+  renderMeds();
+}
+
+function removeMed(nom) {
+  selectedMeds = selectedMeds.filter(x => x.nom !== nom);
+  renderMeds();
+}
+
+function renderMeds() {
+  const wrap = document.getElementById('medsWrap');
+  wrap.innerHTML = selectedMeds.map(m => `
+    <div class="med-tag">
+      ${m.nom}<span class="med-cat">${getMedCats(m) !== 'Autre' ? getMedCats(m).split(' · ')[0] : ''}</span>
+      <span class="del" onclick="removeMed('${m.nom.replace(/'/g,"\\'")}')">×</span>
+    </div>`).join('');
+}
+
+// ============================================================
+// PREVIEW & EXPORT
+// ============================================================
+function getFormData() {
+  return {
+    localId: document.getElementById('fLocalId').textContent,
+    prenom: document.getElementById('fPrenom').value,
+    sexe: document.getElementById('fSexe').textContent,
+    espece: document.getElementById('fEspece').textContent,
+    nomLatin: document.getElementById('fNomLatin').textContent,
+    secteur: document.getElementById('fSecteur').value,
+    poids: document.getElementById('fPoids').value,
+    date: document.getElementById('fDate').value,
+    typeActe: document.getElementById('fTypeActe').value,
+    portee: document.getElementById('fPortee').value,
+    observations: document.getElementById('fObs').value,
+    traitement: document.getElementById('fTraitement').value,
+    meds: [...selectedMeds],
+    vet: currentVet,
+  };
+}
+
+function generatePreview() {
+  const d = getFormData();
+  if (d.localId === '—' && !d.espece || d.espece === '—') {
+    showStatus('⚠ Veuillez sélectionner un animal');
+    return;
+  }
+
+  // Catégories médicaments
+  const hasStupefiants = d.meds.some(m => m.stupefiants) ? 'X' : '';
+  const hasAins = d.meds.some(m => m.ains) ? 'X' : '';
+  const hasAis = d.meds.some(m => m.ais) ? 'X' : '';
+  const hasAntibio = d.meds.some(m => m.antibiotique) ? 'X' : '';
+  const hasVermifuge = d.meds.some(m => m.vermifuge) ? 'X' : '';
+
+  const rows = [
+    ['Date', d.date],
+    ['Vétérinaire', d.vet],
+    ['Espèce', d.espece],
+    ['Nom latin', d.nomLatin],
+    ['Local ID', d.localId],
+    ['Prénom', d.prenom],
+    ['Sexe', d.sexe],
+    ['Poids (kg)', d.poids || '—'],
+    ['Secteur', d.secteur],
+    ['Type d\'acte', d.typeActe],
+    ['Portée', d.portee || '—'],
+    ['Observations', d.observations ? d.observations.substring(0, 80) + (d.observations.length > 80 ? '…' : '') : '—'],
+    ['Traitement', d.traitement ? d.traitement.substring(0, 80) + (d.traitement.length > 80 ? '…' : '') : '—'],
+    ['Stupéfiant', hasStupefiants || '—'],
+    ['AINS', hasAins || '—'],
+    ['AIS', hasAis || '—'],
+    ['Antibiotique', hasAntibio || '—'],
+    ['Vermifuge', hasVermifuge || '—'],
+  ];
+
+  document.getElementById('previewContent').innerHTML = rows.map(([k,v]) =>
+    `<div class="preview-row"><span class="preview-key">${k}</span><span class="preview-val">${v}</span></div>`
+  ).join('');
+  document.getElementById('previewCard').classList.add('show');
+  document.getElementById('previewCard').scrollIntoView({ behavior: 'smooth' });
+}
+
+// ============================================================
+// UTILS
+// ============================================================
+function resetForm() {
+  selectedAnimal = null;
+  selectedMeds = [];
+  document.getElementById('fLocalId').textContent = '—';
+  document.getElementById('fSexe').textContent = '—';
+  document.getElementById('fEspece').textContent = '—';
+  document.getElementById('fNomLatin').textContent = '—';
+  document.getElementById('fPrenom').value = '';
+  document.getElementById('fSecteur').value = '';
+  document.getElementById('fPoids').value = '';
+  document.getElementById('fTypeActe').value = '';
+  document.getElementById('fPortee').value = '';
+  document.getElementById('fObs').value = '';
+  document.getElementById('fTraitement').value = '';
+  document.getElementById('animalCard').classList.remove('found');
+  document.getElementById('transcript').textContent = '— ce que vous dictez apparaîtra ici —';
+  renderMeds();
+  document.getElementById('previewCard').classList.remove('show');
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('fDate').value = today;
+}
+
+let statusTimeout;
+function showStatus(msg) {
+  const bar = document.getElementById('statusBar');
+  document.getElementById('statusMsg').textContent = msg;
+  bar.classList.add('show');
+  clearTimeout(statusTimeout);
+  statusTimeout = setTimeout(() => bar.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
